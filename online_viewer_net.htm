@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galaxy Focus: Defeat the Asteroids</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: #020208;
+            color: #fff;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        #game-container {
+            position: relative;
+            width: 1000px;
+            height: 650px;
+            background: #050515;
+            border: 3px solid #00f0ff;
+            border-radius: 12px;
+            box-shadow: 0 0 40px rgba(0, 240, 255, 0.25);
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            background: radial-gradient(circle at center, #0b0b26 0%, #020208 100%);
+        }
+
+        /* Screens Styling */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(4, 4, 18, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            color: #00f0ff;
+            text-shadow: 0 0 20px rgba(0, 240, 255, 0.6);
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #8a99ad;
+            margin-bottom: 40px;
+        }
+
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 280px;
+        }
+
+        .btn {
+            padding: 14px 28px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(45deg, #0052d4, #4364f7, #6fb1fc);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(67, 100, 247, 0.4);
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(0, 240, 255, 0.6);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 2px solid #4364f7;
+            box-shadow: none;
+        }
+
+        .btn-danger {
+            background: linear-gradient(45deg, #d31027, #ea384d);
+            box-shadow: 0 4px 15px rgba(234, 56, 77, 0.4);
+        }
+
+        /* HUD Overlay */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(2, 2, 8, 0.6);
+            border-bottom: 1px solid rgba(0, 240, 255, 0.2);
+            pointer-events: none;
+            font-size: 1.05rem;
+            font-weight: 600;
+            z-index: 5;
+        }
+
+        .hud-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .hud-val {
+            color: #00f0ff;
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+        }
+
+        #hud-timer {
+            font-size: 1.3rem;
+            color: #ffcc00;
+        }
+
+        /* Quiz Overlay */
+        #quiz-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(2, 2, 10, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 8;
+        }
+
+        .quiz-card {
+            background: #0d0e26;
+            border: 2px solid #00f0ff;
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.3);
+            border-radius: 16px;
+            width: 650px;
+            padding: 30px;
+            position: relative;
+        }
+
+        /* 5 Seconds Timer Bar */
+        #quiz-timer-container {
+            width: 100%;
+            height: 6px;
+            background: #1a1b3a;
+            border-radius: 3px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        #quiz-timer-bar {
+            width: 100%;
+            height: 100%;
+            background: #ff3b30;
+            box-shadow: 0 0 10px #ff3b30;
+            transition: width 0.1s linear;
+        }
+
+        #question-text {
+            font-size: 1.3rem;
+            line-height: 1.5;
+            margin-bottom: 25px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background: #161938;
+            border: 1px solid #2e356e;
+            color: #fff;
+            padding: 14px 20px;
+            border-radius: 8px;
+            font-size: 1.05rem;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .option-btn:hover {
+            background: #1f2452;
+            border-color: #00f0ff;
+            transform: translateX(4px);
+        }
+
+        /* Panel Instruksi */
+        .panel {
+            max-width: 600px;
+            background: #0d0e26;
+            border: 1px solid #4364f7;
+            border-radius: 12px;
+            padding: 25px;
+            text-align: left;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+
+        .panel h2 {
+            color: #00f0ff;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .panel ul {
+            margin-left: 20px;
+            margin-bottom: 15px;
+        }
+
+        /* Stats Grid Akhir */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 450px;
+            margin: 20px 0 30px 0;
+            text-align: left;
+        }
+
+        .stat-box {
+            background: #0d0e26;
+            border: 1px solid #2e356e;
+            padding: 12px 18px;
+            border-radius: 8px;
+            font-size: 1.05rem;
+        }
+
+        .stat-box span {
+            float: right;
+            font-weight: bold;
+            color: #00f0ff;
+        }
+
+        #motivation-text {
+            font-size: 1.2rem;
+            color: #34c759;
+            font-weight: 600;
+            max-width: 500px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        
+        <div id="hud">
+            <div class="hud-item">Waktu: <span id="hud-timer" class="hud-val">20:00</span></div>
+            <div class="hud-item">Skor: <span id="hud-score" class="hud-val">0</span></div>
+            <div class="hud-item">Nyawa: <span id="hud-lives" class="hud-val">❤❤❤</span></div>
+            <div class="hud-item">Soal Terjawab: <span id="hud-answered" class="hud-val">0/10</span></div>
+        </div>
+
+        <canvas id="gameCanvas" width="1000" height="650"></canvas>
+
+        <div id="main-menu" class="screen">
+            <h1>GALAXY FOCUS</h1>
+            <div class="subtitle">Defeat the Asteroids & Master Your Attention Span</div>
+            <div class="menu-buttons">
+                <button class="btn" onclick="pressStart()">Mulai</button>
+                <button class="btn btn-secondary" onclick="showScreen('instructions-screen')">Petunjuk</button>
+                <button class="btn btn-danger" onclick="exitGame()">Keluar</button>
+            </div>
+        </div>
+
+        <div id="instructions-screen" class="screen hidden">
+            <div class="panel">
+                <h2>Petunjuk Misi</h2>
+                <p>Kendalikan pesawat tempur luar angkasa Anda untuk menghancurkan asteroid pengalih fokus!</p><br>
+                <ul>
+                    <li><strong>W / ↑ (Panah Atas) :</strong> Bergerak ke Atas</li>
+                    <li><strong>S / ↓ (Panah Bawah) :</strong> Bergerak ke Bawah</li>
+                    <li><strong>A / ← (Panah Kiri) :</strong> Bergerak ke Kiri</li>
+                    <li><strong>D / → (Panah Kanan) :</strong> Bergerak ke Kanan</li>
+                    <li><strong>Spasi (Spacebar) :</strong> Menembak Laser</li>
+                </ul>
+                <p>Setiap asteroid yang hancur akan memicu <strong>Soal Edukasi</strong>. Anda hanya memiliki waktu <strong>5 detik</strong> untuk menjawab pilihan ganda yang muncul!</p>
+            </div>
+            <button class="btn" onclick="showScreen('main-menu')">Kembali</button>
+        </div>
+
+        <div id="quiz-overlay" class="hidden">
+            <div class="quiz-card">
+                <div id="quiz-timer-container">
+                    <div id="quiz-timer-bar"></div>
+                </div>
+                <div id="question-text">Pertanyaan akan muncul di sini?</div>
+                <div class="options-grid" id="options-box">
+                    </div>
+            </div>
+        </div>
+
+        <div id="game-over-screen" class="screen hidden">
+            <h1 id="game-over-title">MISI SELESAI</h1>
+            <div id="motivation-text">Kerja bagus! Terus latih fokus pikiranmu.</div>
+            
+            <div class="stats-grid">
+                <div class="stat-box">Total Skor <span id="res-score">0</span></div>
+                <div class="stat-box">Soal Dijawab <span id="res-total">0</span></div>
+                <div class="stat-box">Jawaban Benar <span id="res-correct">0</span></div>
+                <div class="stat-box">Jawaban Salah <span id="res-wrong">0</span></div>
+                <div class="stat-box" style="grid-column: span 2; text-align: center;">Persentase Keberhasilan <span id="res-percent" style="float:none; margin-left:15px;">0%</span></div>
+            </div>
+
+            <div class="menu-buttons" style="flex-direction: row; width: auto;">
+                <button class="btn" onclick="pressStart()">Main Lagi</button>
+                <button class="btn btn-danger" onclick="showScreen('main-menu')">Keluar</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Bank Data 10 Soal Sesuai Permintaan
+        const quizBank = [
+            { q: "Apa yang dimaksud dengan short attention span?", a: ["Sulit mempertahankan fokus dalam waktu lama", "Mudah menghafal", "Cepat memahami pelajaran", "Tidr lebih lama"], c: 0 },
+            { q: "Apa penyebab utama seseorang kehilangan fokus saat belajar?", a: ["Ruangan tenang", "Notifikasi media sosial", "Minum air putih", "Duduk nyaman"], c: 1 },
+            { q: "Apa dampak short attention span?", a: ["Tugas cepat selesai", "Konsentrasi meningkat", "Sulit menyelesaikan tugas hingga selesai", "Ingatan lebih baik"], c: 2 },
+            { q: "Cara terbaik mengurangi gangguan saat belajar adalah...", a: ["Membuka media sosial", "Menonaktifkan notifikasi HP", "Menonton video", "Bermain game"], c: 1 },
+            { q: "Kebiasaan yang membantu meningkatkan fokus adalah...", a: ["Belajar sambil scrolling media sosial", "Mengerjakan satu tugas hingga selesai", "Membuka banyak aplikasi", "Sering berpindah tugas"], c: 1 },
+            { q: "Distraksi adalah...", a: ["Hal yang meningkatkan fokus", "Hal yang mengalihkan perhatian", "Cara menghafal", "Teknik membaca"], c: 1 },
+            { q: "Mengapa media sosial dapat memengaruhi perhatian?", a: ["Karena membuat fokus lebih lama", "Karena memberikan informasi singkat secara terus-menerus", "Karena meningkatkan daya ingat", "Karena membantu belajar"], c: 1 },
+            { q: "Teknik belajar yang baik untuk menjaga fokus adalah...", a: ["Belajar tanpa istirahat", "Menggunakan metode belajar dengan jeda istirahat secara teratur", "Bermain game setiap lima menit", "Membuka semua aplikasi sekaligus"], c: 1 },
+            { q: "Jika waktu menjawab habis, maka...", a: ["Jawaban dianggap benar", "Pemain mendapat bonus", "Jawaban dianggap salah dan permainan berlanjut", "Pertanyaan diulang"], c: 2 },
+            { q: "Tujuan utama menjaga fokus adalah...", a: ["Mengurangi produktivitas", "Membantu menyelesaikan tugas dengan lebih efektif", "Bermain lebih lama", "Menggunakan media sosial lebih sering"], c: 1 }
+        ];
+
+        // State & Variabel Global Game
+        let score = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+        let lives = 3;
+        let answeredQuestions = 0;
+        let gameTimeLeft = 20 * 60; // 20 Menit = 1200 detik
+        let isGameRunning = false;
+        let isQuizActive = false;
+        let currentQuizIndex = 0;
+        let quizTimeLeft = 5; // 5 Detik limit soal
+        
+        let gameInterval, quizInterval;
+        let keys = {};
+        let stars = [];
+        let player;
+        let bullets = [];
+        let asteroids = [];
+        let particles = [];
+
+        // Inisialisasi Latar Bintang (Efek Space Parallax)
+        for(let i=0; i<60; i++) {
+            stars.push({ x: Math.random()*canvas.width, y: Math.random()*canvas.height, size: Math.random()*2+0.5, speed: Math.random()*0.5+0.2 });
+        }
+
+        // Kelas Entitas Pesawat Pemain
+        class Player {
+            constructor() {
+                this.width = 45;
+                this.height = 40;
+                this.x = canvas.width / 2 - this.width / 2;
+                this.y = canvas.height - 80;
+                this.speed = 5;
+            }
+            draw() {
+                ctx.save();
+                ctx.translate(this.x + this.width/2, this.y + this.height/2);
+                
+                // Menggambar desain pesawat futuristik (Neon Cyan)
+                ctx.strokeStyle = '#00f0ff';
+                ctx.lineWidth = 2;
+                ctx.fillStyle = '#0a1128';
+                ctx.beginPath();
+                ctx.moveTo(0, -this.height/2);
+                ctx.lineTo(this.width/2, this.height/2);
+                ctx.lineTo(0, this.height/3);
+                ctx.lineTo(-this.width/2, this.height/2);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Efek Api Pendorong (Thruster)
+                ctx.fillStyle = Math.random() > 0.5 ? '#ff3b30' : '#ffcc00';
+                ctx.beginPath();
+                ctx.moveTo(-10, this.height/2);
+                ctx.lineTo(0, this.height/2 + (Math.random()*15+5));
+                ctx.lineTo(10, this.height/2);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+            update() {
+                if ((keys['w'] || keys['arrowup']) && this.y > 60) this.y -= this.speed;
+                if ((keys['s'] || keys['arrowdown']) && this.y < canvas.height - this.height - 10) this.y += this.speed;
+                if ((keys['a'] || keys['arrowleft']) && this.x > 10) this.x -= this.speed;
+                if ((keys['d'] || keys['arrowright']) && this.x < canvas.width - this.width - 10) this.x += this.speed;
+            }
+        }
+
+        // Kelas Peluru Laser
+        class Bullet {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.speed = 8;
+                this.radius = 3;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI*2);
+                ctx.fillStyle = '#00f0ff';
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = '#00f0ff';
+                ctx.fill();
+                ctx.shadowBlur = 0; // reset
+            }
+            update() { this.y -= this.speed; }
+        }
+
+        // Kelas Asteroid Target
+        class Asteroid {
+            constructor() {
+                this.radius = Math.random() * 25 + 20;
+                this.x = Math.random() * (canvas.width - this.radius * 2) + this.radius;
+                this.y = -this.radius;
+                this.speed = Math.random() * 1.5 + 1;
+                this.rotation = 0;
+                this.rotSpeed = Math.random() * 0.02 - 0.01;
+                // Titik acak untuk render asteroid tidak beraturan
+                this.points = [];
+                let totalPoints = 8;
+                for(let i=0; i<totalPoints; i++) {
+                    let angle = (i / totalPoints) * Math.PI * 2;
+                    let length = this.radius + (Math.random() * 10 - 5);
+                    this.points.push({x: Math.cos(angle)*length, y: Math.sin(angle)*length});
+                }
+            }
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                ctx.strokeStyle = '#6e7a94';
+                ctx.fillStyle = '#1c2030';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(this.points[0].x, this.points[0].y);
+                for(let i=1; i<this.points.length; i++) {
+                    ctx.lineTo(this.points[i].x, this.points[i].y);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+            update() {
+                this.y += this.speed;
+                this.rotation += this.rotSpeed;
+            }
+        }
+
+        // Kelas Efek Ledakan (Partikel)
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.radius = Math.random() * 3 + 1;
+                this.vx = Math.random() * 4 - 2;
+                this.vy = Math.random() * 4 - 2;
+                this.alpha = 1;
+                this.decay = Math.random() * 0.02 + 0.015;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI*2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.restore();
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.alpha -= this.decay;
+            }
+        }
+
+        // Jalur Logika Screen Manajemen
+        function showScreen(screenId) {
+            document.getElementById('main-menu').classList.add('hidden');
+            document.getElementById('instructions-screen').classList.add('hidden');
+            document.getElementById('game-over-screen').classList.add('hidden');
+            if(screenId) document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function exitGame() {
+            window.close();
+            alert("Aplikasi ditutup. Terima kasih telah bermain!");
+        }
+
+        function pressStart() {
+            showScreen(null); // Sembunyikan seluruh screen overlay utama
+            initGame();
+        }
+
+        // Memulai Ulang Data Game
+        function initGame() {
+            score = 0;
+            correctCount = 0;
+            wrongCount = 0;
+            lives = 3;
+            answeredQuestions = 0;
+            gameTimeLeft = 20 * 60;
+            bullets = [];
+            asteroids = [];
+            particles = [];
+            isQuizActive = false;
+            isGameRunning = true;
+            player = new Player();
+            
+            // Mengacak urutan soal saat sesi game dimulai
+            quizBank.sort(() => Math.random() - 0.5);
+
+            updateHUD();
+
+            // Interval Timer Utama Game (20 Menit)
+            clearInterval(gameInterval);
+            gameInterval = setInterval(() => {
+                if (!isQuizActive && isGameRunning) {
+                    gameTimeLeft--;
+                    updateHUD();
+                    if(gameTimeLeft <= 0) triggerGameOver();
+                }
+            }, 1000);
+
+            // Loop utama render animasi
+            requestAnimationFrame(gameLoop);
+        }
+
+        function updateHUD() {
+            let mins = Math.floor(gameTimeLeft / 60);
+            let secs = gameTimeLeft % 60;
+            document.getElementById('hud-timer').innerText = `${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
+            document.getElementById('hud-score').innerText = score;
+            document.getElementById('hud-lives').innerText = "❤".repeat(Math.max(0, lives)) + "🖤".repeat(Math.max(0, 3 - lives));
+            document.getElementById('hud-answered').innerText = `${answeredQuestions}/10`;
+        }
+
+        // Loop Game Utama (Engine Gambar/Gerak)
+        function gameLoop() {
+            if (!isGameRunning) return;
+
+            if (!isQuizActive) {
+                // Clear Canvas
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // 1. Gambar & Geser Bintang Semesta
+                ctx.fillStyle = '#fff';
+                stars.forEach(s => {
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.size, 0, Math.PI*2);
+                    ctx.fill();
+                    s.y += s.speed;
+                    if(s.y > canvas.height) s.y = 0;
+                });
+
+                // 2. Operasi Pemain
+                player.update();
+                player.draw();
+
+                // 3. Operasi Peluru
+                for (let i = bullets.length - 1; i >= 0; i--) {
+                    bullets[i].update();
+                    bullets[i].draw();
+                    if (bullets[i].y < 50) { // keluar layar atas batas HUD
+                        bullets.splice(i, 1);
+                    }
+                }
+
+                // 4. Operasi Spawn Asteroid Secara Acak
+                if (Math.random() < 0.015 && asteroids.length < 4) {
+                    asteroids.push(new Asteroid());
+                }
+
+                // 5. Operasi Gerakan Asteroid & Deteksi Tabrakan Fisik dengan Pemain
+                for (let i = asteroids.length - 1; i >= 0; i--) {
+                    asteroids[i].update();
+                    asteroids[i].draw();
+
+                    // Cek tabrakan asteroid dengan badan pesawat
+                    let distToPlayer = Math.hypot((asteroids[i].x - (player.x + player.width/2)), (asteroids[i].y - (player.y + player.height/2)));
+                    if (distToPlayer < asteroids[i].radius + 15) {
+                        createExplosion(asteroids[i].x, asteroids[i].y, '#ffaa00');
+                        asteroids.splice(i, 1);
+                        lives--;
+                        updateHUD();
+                        if (lives <= 0) triggerGameOver();
+                        continue;
+                    }
+
+                    // Lepas jika melewati dasar layar
+                    if (asteroids[i].y > canvas.height + asteroids[i].radius) {
+                        asteroids.splice(i, 1);
+                        continue;
+                    }
+
+                    // Deteksi Tabrakan Peluru Laser tepat mengenai Asteroid
+                    for (let j = bullets.length - 1; j >= 0; j--) {
+                        let distToBullet = Math.hypot(asteroids[i].x - bullets[j].x, asteroids[i].y - bullets[j].y);
+                        if (distToBullet < asteroids[i].radius) {
+                            createExplosion(asteroids[i].x, asteroids[i].y, '#00f0ff');
+                            asteroids.splice(i, 1);
+                            bullets.splice(j, 1);
+                            
+                            // Picu Kuis Edukasi saat asteroid dihancurkan
+                            openQuiz();
+                            break; 
+                        }
+                    }
+                }
+
+                // 6. Jalankan Efek Partikel Ledakan
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    particles[i].update();
+                    particles[i].draw();
+                    if (particles[i].alpha <= 0) particles.splice(i, 1);
+                }
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Membuat visual ledakan hancur
+        function createExplosion(x, y, color) {
+            for (let i = 0; i < 20; i++) {
+                particles.push(new Particle(x, y, color));
+            }
+        }
+
+        // Mekanisme Kontrol Keyboard Input
+        window.addEventListener('keydown', e => {
+            let k = e.key.toLowerCase();
+            keys[k] = true;
+
+            // Mencegah spasi membuat halaman melompat/scrolling down
+            if (e.key === ' ' || e.key === 'Spacebar') {
+                e.preventDefault();
+                if (isGameRunning && !isQuizActive) {
+                    // Tembak laser tepat dari moncong tengah pesawat
+                    bullets.push(new Bullet(player.x + player.width / 2, player.y));
+                }
+            }
+        });
+
+        window.addEventListener('keyup', e => {
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        // Manajemen Modul Kuis Pop-up (Batas Waktu 5 Detik Ketat)
+        function openQuiz() {
+            isQuizActive = true;
+            quizTimeLeft = 5;
+            
+            // Pilih indeks soal berdasarkan jumlah soal terjawab (lopping kembali jika lebih dari 10)
+            currentQuizIndex = answeredQuestions % quizBank.length;
+            let currentData = quizBank[currentQuizIndex];
+
+            document.getElementById('question-text').innerText = currentData.q;
+            const optionsBox = document.getElementById('options-box');
+            optionsBox.innerHTML = '';
+
+            currentData.a.forEach((opt, idx) => {
+                let btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = `${String.fromCharCode(65 + idx)}. ${opt}`;
+                btn.onclick = () => submitAnswer(idx);
+                optionsBox.appendChild(btn);
+            });
+
+            document.getElementById('quiz-timer-bar').style.width = '100%';
+            document.getElementById('quiz-overlay').classList.remove('hidden');
+
+            // Jalankan hitung mundur 5 detik (per 100ms agar bar berkurang secara halus)
+            clearInterval(quizInterval);
+            quizInterval = setInterval(() => {
+                quizTimeLeft -= 0.1;
+                let pct = (quizTimeLeft / 5) * 100;
+                document.getElementById('quiz-timer-bar').style.width = `${Math.max(0, pct)}%`;
+
+                if(quizTimeLeft <= 0) {
+                    clearInterval(quizInterval);
+                    // Waktu habis dianggap otomatis salah
+                    submitAnswer(-1); 
+                }
+            }, 100);
+        }
+
+        function submitAnswer(chosenIdx) {
+            clearInterval(quizInterval);
+            document.getElementById('quiz-overlay').classList.add('hidden');
+            
+            let currentData = quizBank[currentQuizIndex];
+            answeredQuestions++;
+
+            if (chosenIdx === currentData.c) {
+                // Jawaban Benar
+                score += 10;
+                correctCount++;
+            } else {
+                // Jawaban Salah atau Waktu Habis (-1)
+                wrongCount++;
+                lives--;
+            }
+
+            updateHUD();
+            isQuizActive = false;
+
+            // Kondisi cek apakah game selesai karena nyawa habis atau soal ke-10 selesai
+            if (lives <= 0 || answeredQuestions >= 10) {
+                triggerGameOver();
+            }
+        }
+
+        // Mengakhiri Permainan & Olah Halaman Skor Akhir
+        function triggerGameOver() {
+            isGameRunning = false;
+            clearInterval(gameInterval);
+            clearInterval(quizInterval);
+            
+            document.getElementById('quiz-overlay').classList.add('hidden');
+            showScreen('game-over-screen');
+
+            // Hitung persentase keberhasilan
+            let totalAnswered = correctCount + wrongCount;
+            let percentage = totalAnswered > 0 ? Math.round((correctCount / totalAnswered) * 100) : 0;
+
+            // Modifikasi teks judul akhir berdasarkan performa nyawa/waktu
+            if (lives <= 0) {
+                document.getElementById('game-over-title').innerText = "GAME OVER";
+                document.getElementById('game-over-title').style.color = "#ea384d";
+            } else {
+                document.getElementById('game-over-title').innerText = "MISI SELESAI";
+                document.getElementById('game-over-title').style.color = "#00f0ff";
+            }
+
+            // Set Data Teks Hasil Akhir
+            document.getElementById('res-score').innerText = score;
+            document.getElementById('res-total').innerText = totalAnswered;
+            document.getElementById('res-correct').innerText = correctCount;
+            document.getElementById('res-wrong').innerText = wrongCount;
+            document.getElementById('res-percent').innerText = `${percentage}%`;
+
+            // Atur Pesan Motivasi Dinamis
+            let motivation = document.getElementById('motivation-text');
+            if (percentage >= 80) {
+                motivation.innerText = "Luar Biasa! Fokus Anda sangat kuat, pertahankan konsentrasi tinggi ini di kehidupan sehari-hari!";
+                motivation.style.color = "#34c759";
+            } else if (percentage >= 50) {
+                motivation.innerText = "Cukup Bagus! Anda memahami materi distraksi, yuk lebih fokus kurangi scrolling medsos berlebih!";
+                motivation.style.color = "#ffcc00";
+            } else {
+                motivation.innerText = "Jangan Menyerah! Berlatihlah memfokuskan pikiran dengan menyelesaikan satu tugas sebelum beralih ke hal lain.";
+                motivation.style.color = "#ff3b30";
+            }
+        }
+    </script>
+</body>
+</html>
